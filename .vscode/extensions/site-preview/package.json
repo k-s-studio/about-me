@@ -1,0 +1,35 @@
+{
+  "name": "site-preview",
+  "displayName": "網站預覽",
+  "description": "在 VS Code 裡預覽這個網站，存檔自動更新，錯誤顯示在「問題」面板。",
+  "version": "1.0.0",
+  "publisher": "k-s-studio",
+  "private": true,
+  "engines": { "vscode": "^1.100.0" },
+  "main": "./extension.js",
+  "extensionKind": ["workspace"],
+  "activationEvents": ["workspaceContains:site.config.js"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "預覽會執行工作區裡的建置程式與元件。"
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      { "command": "sitePreview.open", "title": "開啟網站預覽", "category": "網站預覽", "icon": "$(globe)" },
+      { "command": "sitePreview.openExternal", "title": "在瀏覽器中開啟", "category": "網站預覽", "icon": "$(link-external)" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "sitePreview.open", "group": "navigation", "when": "sitePreview.available && resourceExtname == .md && resourcePath =~ /[\\\\/]content[\\\\/]/" },
+        { "command": "sitePreview.openExternal", "group": "navigation", "when": "activeWebviewPanelId == sitePreview" }
+      ],
+      "commandPalette": [
+        { "command": "sitePreview.open", "when": "sitePreview.available" },
+        { "command": "sitePreview.openExternal", "when": "sitePreview.running" }
+      ]
+    }
+  }
+}

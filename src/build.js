@@ -10,6 +10,16 @@ import { collectIds, expandIncludes, fillSlots, fillVars } from './layout.js';
 
 const RUNTIME = new URL('./runtime.js', import.meta.url);
 
+/** 一個建置問題。file 相對於專案根目錄；印成文字時是「檔名:行號  訊息」。 */
+class Problem {
+  constructor(message, file, line) {
+    Object.assign(this, { message, file, line });
+  }
+  toString() {
+    return `${this.file ? `${this.file}${this.line ? `:${this.line}` : ''}  ` : ''}${this.message}`;
+  }
+}
+
 export class BuildError extends Error {
   constructor(problems) {
     super(problems.join('\n'));
@@ -49,10 +59,10 @@ export async function build({ root = process.cwd(), base = '', drafts = false } 
   base = normalizeBase(base);
   const dir = (name) => path.join(root, name);
   const problems = [];
-  const report = (source, line, message) => problems.push(`content/${source}${line ? `:${line}` : ''}  ${message}`);
+  const report = (source, line, message) => problems.push(new Problem(message, `content/${source}`, line));
   const files = new Map();
   const add = (out, data, from) => {
-    if (files.has(out)) problems.push(`輸出路徑重複：/${out}（來自 ${from}）`);
+    if (files.has(out)) problems.push(new Problem(`輸出路徑重複：/${out}`, from));
     files.set(out, data);
   };
 

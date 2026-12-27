@@ -11,6 +11,17 @@ npm run build   # 輸出到 dist/
 npm test
 ```
 
+### 在 VS Code 裡預覽
+
+repo 附有 VS Code 插件，直接用 VS Code 內建的 Node 執行，不需要另外安裝 Node 或開終端機。需要 VS Code 1.100 以上。
+
+1. 打開擴充功能面板，搜尋 `@recommended:workspace`，在「網站預覽」按安裝。只會裝在這個工作區。
+2. 打開 `content/` 裡的任何 .md，按編輯器右上角的地球圖示，或從命令面板執行「網站預覽: 開啟網站預覽」。
+
+預覽會跟著目前編輯的文章切換，存檔後自動更新。元件名稱打錯、連結失效等錯誤會列在「問題」面板，點一下就跳到那一行。關閉預覽面板就會停止。
+
+修改 `src/` 或插件本身之後，要執行「Developer: Reload Window」才會生效；其他檔案不用。
+
 ## 目錄
 
 | 路徑 | 用途 |
@@ -21,6 +32,7 @@ npm test
 | `public/` | 原樣複製到網站根目錄的檔案，例如 `style.css` |
 | `site.config.js` | 網站名稱、自訂區塊、解析器擴充 |
 | `src/` | 解析器與建置工具 |
+| `.vscode/extensions/site-preview/` | VS Code 預覽插件 |
 
 ## 寫文章
 

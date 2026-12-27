@@ -1,4 +1,5 @@
 // 本機預覽：從記憶體提供網站，存檔後自動重建並重新整理瀏覽器。
+// npm run dev 與 VS Code 插件（.vscode/extensions/site-preview）共用這個檔案。
 import { createServer } from 'node:http';
 import { existsSync, watch } from 'node:fs';
 import path from 'node:path';
@@ -23,28 +24,36 @@ const RELOAD = `<script>{
   });
 }</script>`;
 
-export async function serve({ root = process.cwd(), base = '', port }) {
+/**
+ * port 為 0 時由系統挑選可用的連接埠。
+ * onBuild(error) 在每次建置後呼叫，成功時 error 是 null。
+ * 回傳 { url, close }；close() 會停止監看檔案並切斷所有連線。
+ */
+export async function serve({ root = process.cwd(), base = '', port = 0, onBuild = () => {} }) {
   base = normalizeBase(base);
   let files = new Map();
   let problem = null;
   const clients = new Set();
+  const watchers = [];
   const send = (res, event, data = '') => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
   async function rebuild() {
-    const start = performance.now();
+    if (closed) return;
+    let error = null;
     try {
       files = (await build({ root, base, drafts: true })).files;
       problem = null;
-      console.log(`已建置（${Math.round(performance.now() - start)} ms）`);
       clients.forEach((c) => send(c, 'reload'));
     } catch (e) {
+      error = e;
       problem = e instanceof BuildError ? e.message : e.stack;
-      console.error(`建置失敗：\n${problem}`);
       clients.forEach((c) => send(c, 'problem', problem));
     }
+    if (!closed) onBuild(error);
   }
 
   // 連續存檔時只重建一次；重建途中又有變更就再跑一輪。
+  let closed = false;
   let timer;
   let queue = Promise.resolve();
   const schedule = () => {
@@ -52,12 +61,20 @@ export async function serve({ root = process.cwd(), base = '', port }) {
     timer = setTimeout(() => (queue = queue.then(rebuild)), 80);
   };
 
-  await rebuild();
   for (const name of ['content', 'layouts', 'components', 'public']) {
     const dir = path.join(root, name);
-    if (existsSync(dir)) watch(dir, { recursive: true }, schedule);
+    if (existsSync(dir)) watchers.push(watch(dir, { recursive: true }, schedule));
   }
-  watch(root, (_, file) => file === 'site.config.js' && schedule());
+  watchers.push(watch(root, (_, file) => file === 'site.config.js' && schedule()));
+  // 監看中的資料夾被刪除時 Windows 會丟 error 事件；沒人接會讓整個行程（或 extension host）出錯。
+  watchers.forEach((w) => w.on('error', () => {}));
+  const stopWatching = () => {
+    closed = true;
+    clearTimeout(timer);
+    watchers.forEach((w) => w.close());
+  };
+
+  await (queue = queue.then(rebuild));
 
   const server = createServer((req, res) => {
     const reply = (status, type, body) => {
@@ -91,9 +108,23 @@ export async function serve({ root = process.cwd(), base = '', port }) {
     reply(404, 'text/html', files.get('404.html') ?? '<!doctype html><body>404</body>');
   });
 
-  await new Promise((resolve, reject) => {
-    server.once('error', (e) => reject(e.code === 'EADDRINUSE' ? new Error(`連接埠 ${port} 已被占用，請改用環境變數 PORT 指定其他連接埠`) : e));
-    server.listen(port, 'localhost', resolve);
-  });
-  console.log(`預覽網址：http://localhost:${port}${base}/`);
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', (e) => reject(e.code === 'EADDRINUSE' ? new Error(`連接埠 ${port} 已被占用，請改用環境變數 PORT 指定其他連接埠`) : e));
+      server.listen(port, 'localhost', resolve);
+    });
+  } catch (e) {
+    stopWatching();
+    throw e;
+  }
+
+  return {
+    url: `http://localhost:${server.address().port}${base}/`,
+    async close() {
+      stopWatching();
+      const done = new Promise((resolve) => server.close(resolve));
+      server.closeAllConnections(); // 自動重新整理用的長連線不會自己結束
+      await done;
+    },
+  };
 }

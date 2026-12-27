@@ -3,12 +3,17 @@ import path from 'node:path';
 import { build, BuildError } from './build.js';
 import { serve } from './serve.js';
 
+const describe = (e) =>
+  e instanceof BuildError ? `建置失敗，共 ${e.problems.length} 個問題：\n  ${e.problems.join('\n  ')}` : e;
+
 const command = process.argv[2] ?? 'build';
 const base = process.env.BASE_PATH ?? '';
 
 try {
   if (command === 'dev') {
-    await serve({ base, port: Number(process.env.PORT) || 4321 });
+    const onBuild = (error) => (error ? console.error(describe(error)) : console.log('已建置'));
+    const { url } = await serve({ base, port: Number(process.env.PORT) || 4321, onBuild });
+    console.log(`預覽網址：${url}`);
   } else if (command === 'build') {
     const { files, pages } = await build({ base });
     const dist = path.resolve('dist');
@@ -23,6 +28,6 @@ try {
     throw new Error(`未知的指令：${command}（可用：build、dev）`);
   }
 } catch (e) {
-  console.error(e instanceof BuildError ? `建置失敗，共 ${e.problems.length} 個問題：\n  ${e.problems.join('\n  ')}` : e);
+  console.error(describe(e));
   process.exitCode = 1;
 }
