@@ -1,0 +1,36 @@
+/* 圖表共用樣式。各元件的 .css 用 @import "./_lib/chart.css" 引入。 */
+.chart {
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --grid: light-dark(#e7e7e7, #22353d);
+  --axis: light-dark(#c2c2c2, #47606b);
+  position: relative; margin: 0; font-size: 14px; line-height: 1.5;
+}
+.chart > figcaption { margin-bottom: 10px; font-size: 18px; font-weight: 700; }
+.chart .unit { color: var(--muted); font-size: 14px; font-weight: 400; margin-left: 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.chart svg text { fill: var(--muted); font: 13px var(--sans); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--grid); }
+.chart .axis { stroke: var(--axis); }
+.chart .controls { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 12px; }
+.chart button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: 14px var(--sans); cursor: pointer; }
+.chart button:hover { background: var(--soft); }
+.chart button[aria-pressed="false"].key { color: var(--muted); text-decoration: line-through; }
+.chart button[aria-pressed="true"]:not(.key) { background: var(--ink); color: var(--bg); }
+.chart .swatch { flex: none; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.chart .swatch.box { width: 11px; height: 11px; }
+.chart .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; }
+.chart .legend span { display: inline-flex; align-items: center; gap: 7px; }
+.chart button[aria-pressed="false"] .swatch { opacity: .3; }
+.chart .tip { position: absolute; z-index: 2; top: 0; left: 0; min-width: 120px; padding: 8px 12px; border-radius: 6px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgb(0 0 0 / .14); pointer-events: none; }
+.chart .tip[hidden] { display: none; }
+.chart .tip div { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.chart .tip strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.chart .tip span { color: var(--muted); }
+.chart details { margin-top: 10px; }
+.chart summary { width: fit-content; padding: 4px 0; color: var(--muted); cursor: pointer; }
+.chart details div { overflow-x: auto; }
+.chart details table { font-size: 14px; }
+.chart details :is(th, td):not(:first-child) { text-align: right; }

@@ -1,0 +1,5 @@
+@import "./_lib/chart.css";
+.component-line-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.component-line-chart .dot { stroke: var(--bg); stroke-width: 2; }
+.component-line-chart .cross { stroke: var(--axis); }
+.component-line-chart svg text.name { fill: var(--ink); }
